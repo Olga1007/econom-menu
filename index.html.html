@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Эконом-меню на неделю</title>
+<style>
+  :root{
+    --bg:#f7f5f0; --card:#ffffff; --ink:#1f2421; --muted:#8a8f8a;
+    --accent:#ff6b35; --accent-2:#2a9d8f; --line:#ece9e2;
+    --shadow:0 6px 20px rgba(31,36,33,.07);
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+    min-height:100vh; display:flex; justify-content:center;
+    font-size:15px; line-height:1.4;
+  }
+  .app{
+    width:100%; max-width:480px; min-height:100vh;
+    background:var(--bg); position:relative; display:flex; flex-direction:column;
+  }
+  .screen{display:none; flex-direction:column; flex:1; padding:18px 16px 100px;}
+  .screen.active{display:flex; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);}to{opacity:1; transform:none;}}
+
+  .hero{padding:10px 2px 18px;}
+  .hero h1{margin:0 0 6px; font-size:24px; letter-spacing:-.5px;}
+  .hero p{margin:0; color:var(--muted); font-size:14px;}
+
+  .block{
+    background:var(--card); border-radius:var(--radius); padding:16px;
+    box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .block-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;}
+  .block-head .label{font-size:14px; font-weight:600;}
+  .block-head .value{font-size:16px; font-weight:700; color:var(--accent);}
+
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:6px; border-radius:6px;
+    background:linear-gradient(90deg,var(--accent) var(--p,0%), #e6e3dc var(--p,0%));
+    outline:none; margin:4px 0 8px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:24px; height:24px; border-radius:50%;
+    background:#fff; border:5px solid var(--accent); box-shadow:0 2px 6px rgba(0,0,0,.15);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:24px; height:24px; border-radius:50%; background:#fff;
+    border:5px solid var(--accent); box-shadow:0 2px 6px rgba(0,0,0,.15); cursor:pointer;
+  }
+  .range-scale{display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
+
+  .stepper{display:flex; align-items:center; justify-content:space-between;}
+  .stepper button{
+    width:44px; height:44px; border-radius:14px; border:none; font-size:22px;
+    background:#f3f1ec; color:var(--ink); font-weight:600; cursor:pointer;
+    transition:transform .08s;
+  }
+  .stepper button:active{transform:scale(.94);}
+  .stepper .count{font-size:20px; font-weight:700; min-width:70px; text-align:center;}
+
+  .tags{display:flex; flex-wrap:wrap; gap:8px;}
+  .tag{
+    padding:9px 14px; border-radius:999px; border:1.5px solid var(--line);
+    background:#fff; font-size:13px; font-weight:500; color:var(--ink);
+    cursor:pointer; transition:all .15s; user-select:none;
+  }
+  .tag.off{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .tag.off::after{content:" ✕"; font-size:11px;}
+
+  .btn{
+    width:100%; padding:16px; border:none; border-radius:16px; font-size:16px;
+    font-weight:700; cursor:pointer; transition:transform .08s, box-shadow .15s;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),#ff8c42); color:#fff;
+    box-shadow:0 8px 22px rgba(255,107,53,.35);
+  }
+  .btn-secondary{
+    background:var(--card); color:var(--ink); border:1.5px solid var(--line);
+    box-shadow:var(--shadow);
+  }
+  .fixed-bottom{
+    position:fixed; left:0; right:0; bottom:0; padding:12px 16px 18px;
+    background:linear-gradient(to top, var(--bg) 65%, transparent);
+    display:flex; justify-content:center; z-index:50;
+  }
+  .fixed-bottom .inner{width:100%; max-width:448px; display:flex; gap:10px;}
+
+  .back-row{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .back-btn{
+    width:40px; height:40px; border-radius:12px; border:none; background:var(--card);
+    box-shadow:var(--shadow); font-size:18px; cursor:pointer;
+  }
+  .back-row h2{margin:0; font-size:19px;}
+
+  .days{
+    display:flex; gap:8px; overflow-x:auto; padding:2px 2px 12px;
+    scrollbar-width:none; -ms-overflow-style:none;
+  }
+  .days::-webkit-scrollbar{display:none;}
+  .day-tab{
+    flex:0 0 auto; padding:10px 16px; border-radius:14px; border:none;
+    background:var(--card); color:var(--muted); font-size:14px; font-weight:600;
+    cursor:pointer; box-shadow:var(--shadow); transition:all .15s;
+  }
+  .day-tab.active{background:var(--accent); color:#fff; box-shadow:0 6px 16px rgba(255,107,53,.3);}
+
+  .meal-card{
+    background:var(--card); border-radius:var(--radius); padding:14px 16px;
+    box-shadow:var(--shadow); margin-bottom:12px; display:flex; flex-direction:column; gap:6px;
+    cursor:pointer; transition:transform .1s, box-shadow .15s;
+  }
+  .meal-card:active{transform:scale(.99);}
+  .meal-top{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .meal-type{
+    font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+    color:var(--accent-2);
+  }
+  .meal-actions{display:flex; align-items:center; gap:8px;}
+  .meal-name{font-size:16px; font-weight:700; margin:0;}
+  .meal-meta{display:flex; gap:14px; font-size:12.5px; color:var(--muted); flex-wrap:wrap;}
+  .meal-meta span{display:flex; align-items:center; gap:5px;}
+  .meal-tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;}
+  .mini-tag{
+    font-size:10.5px; padding:3px 8px; border-radius:999px;
+    background:#f3f1ec; color:var(--muted); font-weight:500;
+  }
+
+  .replace-btn{
+    padding:6px 11px; border-radius:10px; border:1.5px solid var(--line);
+    background:#fff; font-size:12px; font-weight:600; color:var(--ink);
+    cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:4px;
+    white-space:nowrap;
+  }
+  .replace-btn:active{transform:scale(.95);}
+  .replace-btn:hover{border-color:var(--accent); color:var(--accent);}
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(31,36,33,.45);
+    display:none; align-items:flex-end; justify-content:center; z-index:100;
+    animation:fadeIn .2s ease;
+  }
+  .modal-overlay.show{display:flex;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .modal-sheet{
+    width:100%; max-width:480px; max-height:82vh;
+    background:var(--bg); border-radius:22px 22px 0 0;
+    padding:18px 16px 24px; display:flex; flex-direction:column;
+    animation:slideUp .25s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .modal-handle{
+    width:40px; height:4px; border-radius:4px; background:#d5d2cb;
+    margin:0 auto 12px;
+  }
+  .modal-head{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:14px; gap:10px;
+  }
+  .modal-head h3{margin:0; font-size:17px;}
+  .modal-close{
+    width:34px; height:34px; border-radius:10px; border:none;
+    background:var(--card); box-shadow:var(--shadow); font-size:16px; cursor:pointer;
+  }
+  .modal-list{overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-bottom:4px;}
+  .alt-item{
+    background:var(--card); border-radius:14px; padding:12px 14px;
+    box-shadow:var(--shadow); display:flex; justify-content:space-between;
+    align-items:center; gap:10px; cursor:pointer; transition:all .15s;
+    border:1.5px solid transparent;
+  }
+  .alt-item:active{transform:scale(.985);}
+  .alt-item.current{opacity:.5; cursor:default; border-color:var(--line);}
+  .alt-info{flex:1; min-width:0;}
+  .alt-name{font-size:14px; font-weight:600; margin:0 0 3px;}
+  .alt-meta{font-size:12px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap;}
+  .alt-price{font-size:14px; font-weight:700; color:var(--accent); white-space:nowrap;}
+  .alt-badge{
+    font-size:10px; padding:2px 7px; border-radius:999px;
+    background:var(--accent-2); color:#fff; font-weight:600;
+  }
+
+  .shop-item{
+    display:flex; align-items:center; gap:12px; background:var(--card);
+    padding:14px 16px; border-radius:14px; margin-bottom:8px; box-shadow:var(--shadow);
+    cursor:pointer; transition:opacity .15s;
+  }
+  .shop-item.done{opacity:.45;}
+  .shop-item.done .shop-name{text-decoration:line-through;}
+  .checkbox{
+    width:24px; height:24px; border-radius:8px; border:2px solid var(--line);
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+    font-size:14px; color:#fff; transition:all .15s;
+  }
+  .shop-item.done .checkbox{background:var(--accent-2); border-color:var(--accent-2);}
+  .shop-name{flex:1; font-size:14.5px; font-weight:500;}
+  .shop-qty{font-size:13px; color:var(--muted); font-weight:600;}
+  .shop-total{
+    background:var(--card); border-radius:var(--radius); padding:16px;
+    box-shadow:var(--shadow); margin-bottom:14px; display:flex;
+    justify-content:space-between; align-items:center;
+  }
+  .shop-total .sum{font-size:19px; font-weight:800; color:var(--accent);}
+
+  /* Подсказка под итоговой суммой */
+  .shop-hint{
+    font-size:11.5px;
+    line-height:1.4;
+    color:var(--muted);
+    margin:-6px 4px 14px;
+    opacity:.85;
+  }
+
+  .dept-header{
+    display:flex; align-items:center; gap:8px;
+    margin:18px 2px 10px; font-size:13px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.5px; color:var(--accent-2);
+  }
+  .dept-header:first-child{margin-top:4px;}
+  .dept-icon{font-size:16px;}
+  .dept-count{
+    margin-left:auto; font-size:11px; font-weight:600;
+    background:#f3f1ec; color:var(--muted); padding:2px 8px; border-radius:999px;
+  }
+
+  .empty{
+    text-align:center; color:var(--muted); padding:40px 20px; font-size:14px;
+  }
+
+  .copy-btn{
+    width:100%; padding:14px; border-radius:14px; border:1.5px solid var(--accent-2);
+    background:#fff; color:var(--accent-2); font-size:14px; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+    transition:all .15s; margin-bottom:14px;
+  }
+  .copy-btn:active{transform:scale(.98); background:#eefaf7;}
+  .copy-btn.copied{
+    background:var(--accent-2); color:#fff; border-color:var(--accent-2);
+  }
+
+  .toast{
+    position:fixed; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px);
+    background:#1f2421; color:#fff; padding:12px 20px; border-radius:14px;
+    font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:all .25s ease; z-index:200;
+    white-space:nowrap; max-width:90%;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ================= МОДАЛЬНОЕ ОКНО РЕЦЕПТА ================= */
+  .recipe-overlay{
+    position:fixed; inset:0; background:rgba(31,36,33,.5);
+    display:none; align-items:flex-end; justify-content:center; z-index:150;
+    animation:fadeIn .2s ease;
+  }
+  .recipe-overlay.show{display:flex;}
+  .recipe-sheet{
+    width:100%; max-width:480px; max-height:90vh;
+    background:var(--card); border-radius:24px 24px 0 0;
+    display:flex; flex-direction:column;
+    animation:slideUp .28s cubic-bezier(.22,1,.36,1);
+    overflow:hidden;
+  }
+  .recipe-head{
+    padding:18px 18px 14px; background:linear-gradient(135deg,#fff5ef,#fff);
+    border-bottom:1px solid var(--line); position:relative;
+  }
+  .recipe-handle{
+    width:40px; height:4px; border-radius:4px; background:#e0ddd6;
+    margin:0 auto 14px;
+  }
+  .recipe-close{
+    position:absolute; top:14px; right:14px;
+    width:34px; height:34px; border-radius:10px; border:none;
+    background:#fff; box-shadow:var(--shadow); font-size:16px; cursor:pointer;
+    z-index:2;
+  }
+  .recipe-type{
+    font-size:11px; font-weight:700; letter-spacing:.7px; text-transform:uppercase;
+    color:var(--accent-2); margin-bottom:6px;
+  }
+  .recipe-title{
+    margin:0 0 10px; font-size:20px; font-weight:800; line-height:1.25;
+    padding-right:44px;
+  }
+  .recipe-badges{display:flex; gap:8px; flex-wrap:wrap;}
+  .rbadge{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:6px 11px; border-radius:10px; background:#fff;
+    border:1px solid var(--line); font-size:12.5px; font-weight:600;
+  }
+  .rbadge.cost{color:var(--accent); border-color:#ffd9c8; background:#fff6f1;}
+
+  .recipe-body{
+    padding:16px 18px 24px; overflow-y:auto; flex:1;
+  }
+  .recipe-section{margin-bottom:20px;}
+  .recipe-section:last-child{margin-bottom:0;}
+  .recipe-sec-title{
+    font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase;
+    color:var(--accent-2); margin:0 0 10px;
+    display:flex; align-items:center; gap:7px;
+  }
+  .ingr-list{
+    display:flex; flex-direction:column; gap:1px;
+    background:var(--line); border-radius:14px; overflow:hidden;
+  }
+  .ingr-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:11px 14px; background:var(--card); font-size:14px;
+  }
+  .ingr-row .ingr-name{color:var(--ink);}
+  .ingr-row .ingr-qty{font-weight:700; color:var(--muted); white-space:nowrap; margin-left:12px;}
+  .ingr-row .ingr-qty small{font-weight:500; opacity:.7; font-size:11px;}
+
+  .steps{display:flex; flex-direction:column; gap:12px;}
+  .step{
+    display:flex; gap:12px; align-items:flex-start;
+    background:var(--bg); border-radius:14px; padding:12px 14px;
+  }
+  .step-num{
+    flex:0 0 auto; width:28px; height:28px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:13px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .step-text{font-size:14px; line-height:1.45; padding-top:2px;}
+
+  @media (max-width:360px){
+    .recipe-title{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section id="screen-setup" class="screen active">
+    <div class="hero">
+      <h1>Эконом-меню 🥘</h1>
+      <p>Соберём бюджетное меню на неделю под ваш кошелёк</p>
+    </div>
+
+    <div class="block">
+      <div class="block-head">
+        <span class="label">Бюджет на неделю</span>
+        <span class="value" id="budgetVal">10 000 ₽</span>
+      </div>
+      <input type="range" id="budgetSlider" min="3500" max="20000" step="500" value="10000">
+      <div class="range-scale"><span>3 500 ₽</span><span>20 000 ₽</span></div>
+    </div>
+
+    <div class="block">
+      <div class="block-head">
+        <span class="label">Количество человек</span>
+      </div>
+      <div class="stepper">
+        <button id="minus" aria-label="Меньше">−</button>
+        <span class="count" id="peopleVal">2</span>
+        <button id="plus" aria-label="Больше">+</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-head">
+        <span class="label">Исключения</span>
+      </div>
+      <div class="tags" id="tagBox">
+        <div class="tag" data-tag="meat">Без мяса</div>
+        <div class="tag" data-tag="fish">Без рыбы</div>
+        <div class="tag" data-tag="dairy">Без молочки</div>
+        <div class="tag" data-tag="gluten">Без глютена</div>
+      </div>
+    </div>
+
+    <div style="flex:1"></div>
+    <div class="fixed-bottom">
+      <div class="inner">
+        <button class="btn btn-primary" id="buildBtn">Собрать меню</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-menu" class="screen">
+    <div class="back-row">
+      <button class="back-btn" id="backToSetup" aria-label="Назад">←</button>
+      <h2>Меню на неделю</h2>
+    </div>
+
+    <div class="days" id="daysTabs"></div>
+    <div id="mealsContainer"></div>
+
+    <div style="flex:1"></div>
+    <div class="fixed-bottom">
+      <div class="inner">
+        <button class="btn btn-primary" id="shoppingBtn">Сформировать список покупок</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-shop" class="screen">
+    <div class="back-row">
+      <button class="back-btn" id="backToMenu" aria-label="Назад">←</button>
+      <h2>Список покупок</h2>
+    </div>
+
+    <div class="shop-total">
+      <span style="font-size:14px; color:var(--muted);">Примерная стоимость</span>
+      <span class="sum" id="shopSum">0 ₽</span>
+    </div>
+
+    <div class="shop-hint">
+      Расчет указан по весу продуктов в рецептах. Итоговый чек в магазине может быть выше из-за покупки целых упаковок.
+    </div>
+
+    <button class="copy-btn" id="copyBtn">📋 Скопировать список</button>
+
+    <div id="shopList"></div>
+  </section>
+
+  <div class="modal-overlay" id="replaceModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <h3 id="replaceTitle">Заменить блюдо</h3>
+        <button class="modal-close" id="replaceClose">✕</button>
+      </div>
+      <div class="modal-list" id="replaceList"></div>
+    </div>
+  </div>
+
+  <div class="recipe-overlay" id="recipeOverlay">
+    <div class="recipe-sheet">
+      <div class="recipe-head">
+        <div class="recipe-handle"></div>
+        <button class="recipe-close" id="recipeClose" aria-label="Закрыть">✕</button>
+        <div class="recipe-type" id="recipeType">Завтрак</div>
+        <h2 class="recipe-title" id="recipeTitle">Название блюда</h2>
+        <div class="recipe-badges">
+          <span class="rbadge">⏱ <span id="recipeTime">0</span> мин</span>
+          <span class="rbadge cost">💰 <span id="recipeCostTotal">0</span> ₽ за <span id="recipePeople">0</span> <span id="recipePortionsWord">порции</span></span>
+          <span class="rbadge" id="recipePerPortion">0 ₽ / порция</span>
+        </div>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-section">
+          <div class="recipe-sec-title">🧺 Ингредиенты</div>
+          <div class="ingr-list" id="recipeIngr"></div>
+        </div>
+        <div class="recipe-section">
+          <div class="recipe-sec-title">👨‍🍳 Приготовление</div>
+          <div class="steps" id="recipeSteps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Список скопирован</div>
+
+</div>
+
+<script>
+/* ============================================================
+   БАЗА РЕЦЕПТОВ (обновлённые цены ~×1.7)
+   ============================================================ */
+const RECIPES = [
+  // ================= ЗАВТРАКИ (10) =================
+  {id:1, name:"Овсянка на молоке с бананом", type:"breakfast", time:10, cost:80,
+   tags:["meat","fish"], ingr:[{n:"Овсяные хлопья",q:60,u:"г"},{n:"Молоко",q:150,u:"мл"},{n:"Банан",q:80,u:"г"},{n:"Сахар",q:10,u:"г"}],
+   steps:["Вскипятите молоко в небольшой кастрюле на среднем огне.","Добавьте овсяные хлопья и сахар, варите 5–7 минут, помешивая.","Снимите с огня, накройте крышкой и дайте настояться 2 минуты.","Выложите в миску и добавьте нарезанный банан."]},
+
+  {id:2, name:"Яичница-глазунья с гренками и помидором", type:"breakfast", time:10, cost:100,
+   tags:["meat","fish","dairy"], ingr:[{n:"Яйца",q:2,u:"шт"},{n:"Хлеб",q:50,u:"г"},{n:"Помидор",q:80,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нарежьте хлеб кубиками и обжарьте на сухой сковороде до румяности.","Добавьте масло, выложите нарезанный помидор и обжарьте 1–2 минуты.","Разбейте яйца в сковороду, посолите и готовьте под крышкой 3–4 минуты.","Подавайте сразу, посыпав зеленью по желанию."]},
+
+  {id:3, name:"Сырники из творога со сметаной", type:"breakfast", time:20, cost:140,
+   tags:["meat","fish"], ingr:[{n:"Творог",q:150,u:"г"},{n:"Яйца",q:0.5,u:"шт"},{n:"Мука пшеничная",q:25,u:"г"},{n:"Сахар",q:15,u:"г"},{n:"Сметана",q:30,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Разомните творог с яйцом, сахаром и половиной муки до однородности.","Сформируйте небольшие шайбочки, обваляйте их в оставшейся муке.","Обжарьте на масле по 2–3 минуты с каждой стороны до золотистой корочки.","Подавайте горячими со сметаной."]},
+
+  {id:4, name:"Омлет с сыром и зеленью", type:"breakfast", time:10, cost:115,
+   tags:["meat","fish","gluten"], ingr:[{n:"Яйца",q:2,u:"шт"},{n:"Молоко",q:50,u:"мл"},{n:"Сыр",q:30,u:"г"},{n:"Укроп",q:5,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Взбейте яйца с молоком, посолите и поперчите.","Разогрейте масло на сковороде, влейте яичную смесь.","Посыпьте тёртым сыром и рубленым укропом.","Готовьте под крышкой на среднем огне 5–6 минут до схватывания."]},
+
+  {id:5, name:"Гречка с молоком и сливочным маслом", type:"breakfast", time:15, cost:70,
+   tags:["meat","fish","gluten"], ingr:[{n:"Гречка",q:70,u:"г"},{n:"Молоко",q:150,u:"мл"},{n:"Масло сливочное",q:10,u:"г"},{n:"Сахар",q:10,u:"г"}],
+   steps:["Промойте гречку и отварите в подсоленной воде до готовности (10–12 минут).","Слейте лишнюю воду, добавьте сливочное масло и сахар.","Влейте горячее молоко и прогрейте 1–2 минуты.","Дайте настояться под крышкой 5 минут перед подачей."]},
+
+  {id:6, name:"Горячие бутерброды с колбасой и сыром", type:"breakfast", time:10, cost:120,
+   tags:["fish"], ingr:[{n:"Батон",q:60,u:"г"},{n:"Колбаса варёная",q:50,u:"г"},{n:"Сыр",q:30,u:"г"},{n:"Майонез",q:15,u:"г"}],
+   steps:["Нарежьте батон ломтиками, смажьте майонезом.","Выложите сверху колбасу и тёртый сыр.","Запекайте в духовке при 200 °C 5–7 минут или в микроволновке 1–2 минуты.","Подавайте горячими."]},
+
+  {id:7, name:"Пшённая каша с тыквой или яблоком", type:"breakfast", time:25, cost:70,
+   tags:["meat","fish","gluten"], ingr:[{n:"Пшено",q:70,u:"г"},{n:"Молоко",q:150,u:"мл"},{n:"Яблоко",q:80,u:"г"},{n:"Масло сливочное",q:10,u:"г"}],
+   steps:["Промойте пшено, залейте молоком и доведите до кипения.","Варите на слабом огне 15–20 минут, помешивая.","Добавьте нарезанное яблоко (или тыкву) и сахар по вкусу.","Положите сливочное масло, накройте крышкой и дайте настояться 5 минут."]},
+
+  {id:8, name:"Творог со сметаной и изюмом", type:"breakfast", time:5, cost:120,
+   tags:["meat","fish","gluten"], ingr:[{n:"Творог",q:150,u:"г"},{n:"Сметана",q:30,u:"г"},{n:"Изюм",q:20,u:"г"},{n:"Сахар",q:10,u:"г"}],
+   steps:["Промойте изюм и залейте кипятком на 2 минуты, затем обсушите.","Выложите творог в миску и разомните вилкой с сахаром.","Добавьте сметану и изюм, перемешайте.","Подавайте охлаждённым."]},
+
+  {id:9, name:"Блинчики на кефире", type:"breakfast", time:25, cost:85,
+   tags:["meat","fish"], ingr:[{n:"Кефир",q:150,u:"мл"},{n:"Мука пшеничная",q:70,u:"г"},{n:"Яйца",q:0.5,u:"шт"},{n:"Сахар",q:15,u:"г"},{n:"Масло растительное",q:15,u:"мл"}],
+   steps:["Взбейте кефир с яйцом, сахаром и щепоткой соли.","Добавьте муку и замешайте тесто без комков.","Разогрейте сковороду с маслом и жарьте тонкие блинчики по 1–2 минуты с каждой стороны.","Складывайте стопкой, подавайте с начинкой по вкусу."]},
+
+  {id:10, name:"Рисовая каша на молоке", type:"breakfast", time:20, cost:70,
+   tags:["meat","fish","gluten"], ingr:[{n:"Рис круглозёрный",q:60,u:"г"},{n:"Молоко",q:180,u:"мл"},{n:"Масло сливочное",q:10,u:"г"},{n:"Сахар",q:10,u:"г"}],
+   steps:["Промойте рис и отварите в небольшом количестве воды до полуготовности (7–8 минут).","Влейте молоко, добавьте сахар и соль по вкусу.","Варите на слабом огне ещё 8–10 минут, помешивая.","Снимите с огня, добавьте сливочное масло и дайте настояться 5 минут."]},
+
+  // ================= ОБЕДЫ (10) =================
+  {id:11, name:"Куриный суп с вермишелью и картофелем", type:"lunch", time:30, cost:110,
+   tags:["fish","dairy"], ingr:[{n:"Куриное филе",q:80,u:"г"},{n:"Картофель",q:100,u:"г"},{n:"Вермишель",q:30,u:"г"},{n:"Морковь",q:30,u:"г"},{n:"Лук",q:30,u:"г"}],
+   steps:["Нарежьте курицу кубиками, залейте водой и доведите до кипения.","Добавьте нарезанный картофель, морковь и лук, варите 15 минут.","Всыпьте вермишель и варите ещё 5 минут.","Посолите, поперчите и дайте настояться под крышкой 5 минут."]},
+
+  {id:12, name:"Борщ классический с курицей", type:"lunch", time:45, cost:130,
+   tags:["fish","gluten"], ingr:[{n:"Курица",q:80,u:"г"},{n:"Свёкла",q:60,u:"г"},{n:"Капуста",q:80,u:"г"},{n:"Картофель",q:80,u:"г"},{n:"Морковь",q:30,u:"г"},{n:"Томатная паста",q:15,u:"г"},{n:"Сметана",q:20,u:"г"}],
+   steps:["Сварите куриный бульон (15–20 минут), выньте мясо и нарежьте.","Добавьте в бульон картофель и капусту, варите 10 минут.","Обжарьте свёклу, морковь и лук с томатной пастой, отправьте в кастрюлю.","Варите ещё 10 минут, посолите. Подавайте со сметаной."]},
+
+  {id:13, name:"Гречка по-купечески с куриным фаршем", type:"lunch", time:25, cost:145,
+   tags:["fish","dairy","gluten"], ingr:[{n:"Гречка",q:80,u:"г"},{n:"Фарш куриный",q:100,u:"г"},{n:"Морковь",q:40,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Обжарьте лук и морковь на масле 3–4 минуты.","Добавьте фарш и жарьте, помешивая, до готовности (7–8 минут).","Всыпьте гречку, залейте водой (1:2) и доведите до кипения.","Варите на слабом огне 15 минут под крышкой, посолите."]},
+
+  {id:14, name:"Плов со свининой или курицей", type:"lunch", time:40, cost:170,
+   tags:["fish","dairy","gluten"], ingr:[{n:"Рис",q:80,u:"г"},{n:"Курица",q:100,u:"г"},{n:"Морковь",q:50,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Масло растительное",q:15,u:"мл"}],
+   steps:["Обжарьте нарезанный лук и морковь в казане или глубокой сковороде.","Добавьте курицу и жарьте до румяности 5–7 минут.","Всыпьте промытый рис, залейте водой на 2 пальца выше, посолите.","Варите на слабом огне под крышкой 20–25 минут до готовности риса."]},
+
+  {id:15, name:"Гороховый суп на курином бульоне", type:"lunch", time:40, cost:105,
+   tags:["fish","dairy","gluten"], ingr:[{n:"Горох колотый",q:60,u:"г"},{n:"Курица",q:70,u:"г"},{n:"Картофель",q:80,u:"г"},{n:"Морковь",q:30,u:"г"},{n:"Лук",q:30,u:"г"}],
+   steps:["Замочите горох на 30 минут (если есть время), промойте.","Сварите курицу до готовности (15 минут), выньте и нарежьте.","Добавьте горох и картофель в бульон, варите 15 минут.","Обжарьте лук с морковью, отправьте в суп, посолите и варите ещё 5 минут."]},
+
+  {id:16, name:"Макароны по-флотски с фаршем", type:"lunch", time:20, cost:145,
+   tags:["fish","dairy"], ingr:[{n:"Макароны",q:80,u:"г"},{n:"Фарш мясной",q:90,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите макароны в подсоленной воде до готовности, слейте воду.","Обжарьте лук на масле до прозрачности, добавьте фарш.","Жарьте фарш 7–8 минут, разбивая комочки, посолите и поперчите.","Смешайте макароны с фаршем и прогрейте 1–2 минуты."]},
+
+  {id:17, name:"Щи из свежей капусты с курицей", type:"lunch", time:35, cost:110,
+   tags:["fish","dairy","gluten"], ingr:[{n:"Курица",q:80,u:"г"},{n:"Капуста",q:120,u:"г"},{n:"Картофель",q:80,u:"г"},{n:"Морковь",q:30,u:"г"},{n:"Лук",q:30,u:"г"}],
+   steps:["Сварите куриный бульон (15 минут), выньте мясо.","Добавьте в бульон картофель и нашинкованную капусту.","Обжарьте лук и морковь, отправьте в кастрюлю.","Варите 10–12 минут, посолите, добавьте курицу и дайте настояться."]},
+
+  {id:18, name:"Овощное рагу с картофелем и фасолью", type:"lunch", time:30, cost:100,
+   tags:["meat","fish","dairy","gluten"], ingr:[{n:"Картофель",q:120,u:"г"},{n:"Фасоль консервированная",q:80,u:"г"},{n:"Морковь",q:40,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Томатная паста",q:15,u:"г"}],
+   steps:["Нарежьте картофель, морковь и лук, обжарьте лук с морковью на масле.","Добавьте картофель, томатную пасту и немного воды.","Тушите под крышкой 15–20 минут до готовности картофеля.","Добавьте фасоль, прогрейте 2–3 минуты, посолите."]},
+
+  {id:19, name:"Сырный суп с курицей и гренками", type:"lunch", time:25, cost:145,
+   tags:["fish"], ingr:[{n:"Куриное филе",q:70,u:"г"},{n:"Сыр плавленый",q:50,u:"г"},{n:"Картофель",q:80,u:"г"},{n:"Морковь",q:30,u:"г"},{n:"Батон",q:30,u:"г"}],
+   steps:["Нарежьте курицу и картофель, залейте водой и варите 12–15 минут.","Добавьте морковь и плавленый сыр, размешайте до растворения.","Варите на слабом огне 5 минут, посолите.","Обжарьте кубики батона до румяности и подавайте суп с гренками."]},
+
+  {id:20, name:"Рис с овощами и консервированным тунцом", type:"lunch", time:20, cost:160,
+   tags:["meat","dairy","gluten"], ingr:[{n:"Рис",q:80,u:"г"},{n:"Рыбные консервы",q:80,u:"г"},{n:"Кукуруза консервированная",q:50,u:"г"},{n:"Лук",q:30,u:"г"}],
+   steps:["Отварите рис в подсоленной воде до готовности (12–15 минут).","Обжарьте лук на масле до прозрачности.","Добавьте кукурузу и размятый вилкой тунец, прогрейте 2–3 минуты.","Смешайте с рисом, поперчите и подавайте."]},
+
+  // ================= УЖИНЫ (10) =================
+  {id:21, name:"Куриные голени в духовке с картофелем", type:"dinner", time:45, cost:180,
+   tags:["fish","dairy","gluten"], ingr:[{n:"Голень куриная",q:150,u:"г"},{n:"Картофель",q:150,u:"г"},{n:"Масло растительное",q:10,u:"мл"},{n:"Чеснок",q:5,u:"г"}],
+   steps:["Нарежьте картофель дольками, выложите на противень с голенями.","Полейте маслом, посыпьте солью, перцем и измельчённым чесноком.","Запекайте в духовке при 200 °C 35–40 минут до румяной корочки.","Переверните один раз в середине готовки."]},
+
+  {id:22, name:"Минтай тушёный с морковью и луком + рис", type:"dinner", time:30, cost:160,
+   tags:["meat","gluten"], ingr:[{n:"Филе минтая",q:120,u:"г"},{n:"Рис",q:70,u:"г"},{n:"Морковь",q:50,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Сметана",q:20,u:"г"}],
+   steps:["Отварите рис до готовности.","Обжарьте лук и морковь на масле 4–5 минут.","Выложите кусочки минтая, добавьте сметану и немного воды.","Тушите под крышкой 10–12 минут, посолите. Подавайте с рисом."]},
+
+  {id:23, name:"Тушёная капуста с сосисками", type:"dinner", time:25, cost:145,
+   tags:["fish","dairy"], ingr:[{n:"Капуста",q:180,u:"г"},{n:"Сосиски",q:100,u:"г"},{n:"Морковь",q:40,u:"г"},{n:"Томатная паста",q:15,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нашинкуйте капусту, нарежьте морковь и сосиски.","Обжарьте лук с морковью, добавьте капусту и томатную пасту.","Тушите под крышкой 15 минут, помешивая.","Добавьте сосиски и тушите ещё 5–7 минут, посолите."]},
+
+  {id:24, name:"Куриная печень в сметанном соусе с гречкой", type:"dinner", time:25, cost:150,
+   tags:["fish"], ingr:[{n:"Печень куриная",q:120,u:"г"},{n:"Гречка",q:70,u:"г"},{n:"Сметана",q:30,u:"г"},{n:"Лук",q:40,u:"г"},{n:"Мука пшеничная",q:10,u:"г"}],
+   steps:["Отварите гречку до готовности.","Обжарьте лук, добавьте печень и жарьте 5–7 минут.","Посыпьте мукой, влейте сметану и немного воды.","Тушите 5 минут, посолите. Подавайте с гречкой."]},
+
+  {id:25, name:"Картофельная запеканка с фаршем", type:"dinner", time:40, cost:165,
+   tags:["fish","gluten"], ingr:[{n:"Картофель",q:180,u:"г"},{n:"Фарш мясной",q:90,u:"г"},{n:"Лук",q:30,u:"г"},{n:"Сыр",q:20,u:"г"},{n:"Яйца",q:0.5,u:"шт"}],
+   steps:["Отварите картофель и разомните в пюре с яйцом.","Обжарьте фарш с луком до готовности.","Выложите в форму слоями: пюре — фарш — пюре, посыпьте сыром.","Запекайте при 190 °C 20–25 минут до румяной корочки."]},
+
+  {id:26, name:"Спагетти с томатным соусом и сыром", type:"dinner", time:15, cost:115,
+   tags:["meat","fish"], ingr:[{n:"Спагетти",q:80,u:"г"},{n:"Томатная паста",q:50,u:"г"},{n:"Сыр",q:30,u:"г"},{n:"Чеснок",q:5,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите спагетти в подсоленной воде до аль денте.","Обжарьте чеснок на масле 30 секунд, добавьте томатную пасту и немного воды.","Тушите соус 3–4 минуты, посолите и поперчите.","Смешайте спагетти с соусом, посыпьте тёртым сыром."]},
+
+  {id:27, name:"Тефтели в томатной подливе с пюре", type:"dinner", time:35, cost:165,
+   tags:["fish","gluten"], ingr:[{n:"Фарш мясной",q:100,u:"г"},{n:"Рис",q:20,u:"г"},{n:"Картофель",q:150,u:"г"},{n:"Молоко",q:30,u:"мл"},{n:"Томатная паста",q:15,u:"г"}],
+   steps:["Смешайте фарш с отварным рисом и луком, сформируйте тефтели.","Обжарьте их до румяности со всех сторон.","Добавьте томатную пасту и немного воды, тушите 10–12 минут.","Отварите картофель, разомните с молоком в пюре. Подавайте тефтели с пюре."]},
+
+  {id:28, name:"Винегрет с селёдкой или фасолью", type:"dinner", time:20, cost:125,
+   tags:["meat","dairy","gluten"], ingr:[{n:"Свёкла",q:80,u:"г"},{n:"Картофель",q:80,u:"г"},{n:"Морковь",q:50,u:"г"},{n:"Огурец солёный",q:40,u:"г"},{n:"Фасоль консервированная",q:50,u:"г"},{n:"Масло растительное",q:15,u:"мл"}],
+   steps:["Отварите свёклу, картофель и морковь до готовности, остудите.","Нарежьте все овощи и солёный огурец кубиками.","Добавьте фасоль (или кусочки селёдки).","Заправьте маслом, посолите и аккуратно перемешайте."]},
+
+  {id:29, name:"Овощной салат с куриной грудкой и сухариками", type:"dinner", time:15, cost:150,
+   tags:["fish"], ingr:[{n:"Куриное филе",q:100,u:"г"},{n:"Капуста пекинская",q:80,u:"г"},{n:"Помидор",q:60,u:"г"},{n:"Батон",q:30,u:"г"},{n:"Сметана",q:20,u:"г"}],
+   steps:["Отварите куриное филе 12–15 минут, остудите и нарежьте.","Нарежьте пекинскую капусту и помидор.","Обжарьте кубики батона до румяности.","Смешайте всё, заправьте сметаной, посолите и поперчите."]},
+
+  {id:30, name:"Драники картофельные со сметаной", type:"dinner", time:25, cost:100,
+   tags:["meat","fish"], ingr:[{n:"Картофель",q:200,u:"г"},{n:"Яйца",q:0.5,u:"шт"},{n:"Мука пшеничная",q:20,u:"г"},{n:"Лук",q:20,u:"г"},{n:"Сметана",q:30,u:"г"},{n:"Масло растительное",q:15,u:"мл"}],
+   steps:["Натрите картофель и лук на тёрке, отожмите лишнюю жидкость.","Добавьте яйцо, муку, соль и перец, перемешайте.","Выкладывайте ложкой на разогретую сковороду с маслом.","Жарьте по 3–4 минуты с каждой стороны до золотистой корочки. Подавайте со сметаной."]},
+
+  // ================= 30 БЫСТРЫХ УЖИНОВ =================
+  {id:31, name:"Яичница-глазунья с зеленью", type:"dinner", time:7, cost:80,
+   tags:["meat"], ingr:[{n:"Яйца",q:2,u:"шт"},{n:"Зелень",q:10,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Разогрейте масло на сковороде.","Аккуратно разбейте яйца, посолите.","Готовьте 3–4 минуты на среднем огне.","Посыпьте рубленой зеленью и подавайте."]},
+
+  {id:32, name:"Омлет с помидором и зеленью", type:"dinner", time:10, cost:100,
+   tags:["meat"], ingr:[{n:"Яйца",q:2,u:"шт"},{n:"Помидор",q:1,u:"шт"},{n:"Зелень",q:10,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Взбейте яйца с солью, нарежьте помидор.","Обжарьте помидор на масле 1–2 минуты.","Влейте яйца, готовьте под крышкой 4–5 минут.","Посыпьте зеленью и подавайте."]},
+
+  {id:33, name:"Творог с зеленью и чесноком", type:"dinner", time:5, cost:105,
+   tags:["dairy"], ingr:[{n:"Творог",q:150,u:"г"},{n:"Зелень",q:10,u:"г"},{n:"Чеснок",q:1,u:"зуб"}],
+   steps:["Разомните творог вилкой.","Добавьте рубленую зелень и измельчённый чеснок.","Посолите и поперчите по вкусу.","Перемешайте и подавайте."]},
+
+  {id:34, name:"Салат из огурцов и помидоров", type:"dinner", time:7, cost:70,
+   tags:[], ingr:[{n:"Огурец",q:1,u:"шт"},{n:"Помидор",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"},{n:"Зелень",q:10,u:"г"}],
+   steps:["Нарежьте огурец и помидор кружочками или кубиками.","Сложите в миску, посолите.","Полейте маслом и перемешайте.","Посыпьте зеленью перед подачей."]},
+
+  {id:35, name:"Винегрет", type:"dinner", time:15, cost:90,
+   tags:[], ingr:[{n:"Свёкла",q:1,u:"шт"},{n:"Картофель",q:2,u:"шт"},{n:"Морковь",q:1,u:"шт"},{n:"Огурец солёный",q:1,u:"шт"},{n:"Масло растительное",q:15,u:"мл"}],
+   steps:["Отварите свёклу, картофель и морковь, остудите.","Нарежьте все овощи и огурец кубиками.","Сложите в миску, посолите.","Заправьте маслом и перемешайте."]},
+
+  {id:36, name:"Оливье-лайт", type:"dinner", time:15, cost:120,
+   tags:["meat","dairy"], ingr:[{n:"Картофель",q:2,u:"шт"},{n:"Яйца",q:1,u:"шт"},{n:"Огурец солёный",q:1,u:"шт"},{n:"Майонез",q:20,u:"г"},{n:"Колбаса",q:60,u:"г"}],
+   steps:["Отварите картофель и яйца, остудите.","Нарежьте всё кубиками, добавьте огурец и колбасу.","Заправьте майонезом, посолите.","Перемешайте и охладите перед подачей."]},
+
+  {id:37, name:"Салат с тунцом", type:"dinner", time:10, cost:155,
+   tags:["fish","meat"], ingr:[{n:"Тунец консервированный",q:80,u:"г"},{n:"Огурец",q:1,u:"шт"},{n:"Яйца",q:1,u:"шт"},{n:"Майонез",q:20,u:"г"}],
+   steps:["Отварите яйцо вкрутую и нарежьте кубиками.","Нарежьте огурец.","Разомните тунец вилкой, смешайте с огурцом и яйцом.","Заправьте майонезом, посолите и подавайте."]},
+
+  {id:38, name:"Макароны с чесноком и маслом", type:"dinner", time:15, cost:75,
+   tags:["gluten"], ingr:[{n:"Макароны",q:100,u:"г"},{n:"Чеснок",q:2,u:"зуб"},{n:"Масло растительное",q:15,u:"мл"},{n:"Зелень",q:10,u:"г"}],
+   steps:["Отварите макароны в подсоленной воде до готовности.","Обжарьте измельчённый чеснок на масле 30 секунд.","Добавьте макароны и перемешайте.","Посыпьте зеленью и подавайте."]},
+
+  {id:39, name:"Макароны с томатной пастой", type:"dinner", time:15, cost:85,
+   tags:["gluten"], ingr:[{n:"Макароны",q:100,u:"г"},{n:"Томатная паста",q:30,u:"г"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите макароны до готовности.","Обжарьте лук на масле до прозрачности.","Добавьте томатную пасту и немного воды, тушите 3 минуты.","Смешайте с макаронами, посолите."]},
+
+  {id:40, name:"Рис с яйцом и луком", type:"dinner", time:15, cost:85,
+   tags:["meat"], ingr:[{n:"Рис",q:80,u:"г"},{n:"Яйца",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите рис до готовности.","Обжарьте лук на масле до золотистости.","Добавьте рис и жарьте 2–3 минуты.","Вбейте яйцо, быстро перемешайте до готовности."]},
+
+  {id:41, name:"Жареный картофель с луком", type:"dinner", time:20, cost:75,
+   tags:[], ingr:[{n:"Картофель",q:3,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:20,u:"мл"}],
+   steps:["Нарежьте картофель соломкой, лук — полукольцами.","Разогрейте масло на сковороде, выложите картофель.","Жарьте 12–15 минут, помешивая, до румяности.","Добавьте лук, посолите и жарьте ещё 3–4 минуты."]},
+
+  {id:42, name:"Картофель по-деревенски", type:"dinner", time:20, cost:85,
+   tags:[], ingr:[{n:"Картофель",q:3,u:"шт"},{n:"Чеснок",q:1,u:"зуб"},{n:"Масло растительное",q:20,u:"мл"},{n:"Зелень",q:10,u:"г"}],
+   steps:["Нарежьте картофель дольками, не снимая кожуру.","Смешайте с маслом, солью, перцем и чесноком.","Запекайте при 200 °C 15–20 минут или жарьте на сковороде.","Посыпьте зеленью перед подачей."]},
+
+  {id:43, name:"Тушёные кабачки с помидорами", type:"dinner", time:20, cost:95,
+   tags:[], ingr:[{n:"Кабачок",q:200,u:"г"},{n:"Помидор",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нарежьте кабачок, помидор и лук.","Обжарьте лук на масле 2–3 минуты.","Добавьте кабачок и помидор, посолите.","Тушите под крышкой 12–15 минут до мягкости."]},
+
+  {id:44, name:"Тушёная морковь с луком", type:"dinner", time:15, cost:70,
+   tags:[], ingr:[{n:"Морковь",q:2,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Томатная паста",q:20,u:"г"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нарежьте морковь соломкой, лук — полукольцами.","Обжарьте лук на масле 2 минуты.","Добавьте морковь, томатную пасту и немного воды.","Тушите под крышкой 10 минут, посолите."]},
+
+  {id:45, name:"Гречка с грибами и луком", type:"dinner", time:20, cost:115,
+   tags:[], ingr:[{n:"Гречка",q:80,u:"г"},{n:"Грибы",q:100,u:"г"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите гречку до готовности.","Обжарьте лук и нарезанные грибы на масле 7–8 минут.","Добавьте гречку, посолите и поперчите.","Прогрейте всё вместе 2–3 минуты."]},
+
+  {id:46, name:"Перловая каша с овощами", type:"dinner", time:20, cost:80,
+   tags:["gluten"], ingr:[{n:"Перловая крупа",q:80,u:"г"},{n:"Морковь",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Отварите перловку до готовности (или используйте готовую).","Обжарьте лук и морковь на масле 4–5 минут.","Добавьте перловку и немного воды.","Тушите 5 минут, посолите."]},
+
+  {id:47, name:"Кускус с овощами", type:"dinner", time:15, cost:105,
+   tags:["gluten"], ingr:[{n:"Кускус",q:80,u:"г"},{n:"Морковь",q:1,u:"шт"},{n:"Кабачок",q:100,u:"г"},{n:"Лук",q:1,u:"шт"}],
+   steps:["Залейте кускус кипятком (1:1) и накройте на 5 минут.","Обжарьте лук, морковь и кабачок на масле 5–7 минут.","Смешайте кускус с овощами.","Посолите, поперчите и подавайте."]},
+
+  {id:48, name:"Суп с фрикадельками", type:"dinner", time:20, cost:140,
+   tags:["meat","gluten"], ingr:[{n:"Фарш мясной",q:100,u:"г"},{n:"Картофель",q:2,u:"шт"},{n:"Морковь",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Вермишель",q:30,u:"г"}],
+   steps:["Сформируйте из фарша небольшие фрикадельки.","Вскипятите воду, добавьте картофель, морковь и лук.","Через 7 минут опустите фрикадельки и вермишель.","Варите 7–8 минут, посолите и подавайте."]},
+
+  {id:49, name:"Суп-пюре из кабачков", type:"dinner", time:20, cost:95,
+   tags:["dairy"], ingr:[{n:"Кабачок",q:200,u:"г"},{n:"Картофель",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Молоко",q:50,u:"мл"}],
+   steps:["Нарежьте кабачок, картофель и лук, залейте водой.","Варите 12–15 минут до мягкости.","Слейте часть воды, добавьте молоко и пробейте блендером.","Посолите, прогрейте 1–2 минуты и подавайте."]},
+
+  {id:50, name:"Томатный суп с рисом", type:"dinner", time:20, cost:80,
+   tags:[], ingr:[{n:"Томатная паста",q:30,u:"г"},{n:"Рис",q:50,u:"г"},{n:"Картофель",q:1,u:"шт"},{n:"Морковь",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"}],
+   steps:["Вскипятите воду, добавьте нарезанный картофель и рис.","Обжарьте лук с морковью и томатной пастой 3–4 минуты.","Отправьте зажарку в кастрюлю.","Варите 10–12 минут, посолите и подавайте."]},
+
+  {id:51, name:"Куриные котлеты на пару", type:"dinner", time:20, cost:155,
+   tags:["meat","gluten"], ingr:[{n:"Курица",q:150,u:"г"},{n:"Яйца",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Мука пшеничная",q:20,u:"г"}],
+   steps:["Измельчите курицу в фарш, смешайте с яйцом, луком и мукой.","Посолите, поперчите, сформируйте котлеты.","Выложите в пароварку или на решётку над кипящей водой.","Готовьте на пару 15–18 минут."]},
+
+  {id:52, name:"Тефтели в томатном соусе", type:"dinner", time:20, cost:160,
+   tags:["meat","gluten"], ingr:[{n:"Фарш мясной",q:120,u:"г"},{n:"Рис",q:30,u:"г"},{n:"Томатная паста",q:30,u:"г"},{n:"Лук",q:1,u:"шт"}],
+   steps:["Смешайте фарш с отварным рисом и луком, сформируйте тефтели.","Обжарьте их до румяности на сковороде.","Добавьте томатную пасту и немного воды.","Тушите под крышкой 10 минут, посолите."]},
+
+  {id:53, name:"Рыба, запечённая с овощами", type:"dinner", time:20, cost:185,
+   tags:["fish"], ingr:[{n:"Филе рыбы",q:120,u:"г"},{n:"Кабачок",q:100,u:"г"},{n:"Помидор",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нарежьте кабачок и помидор, выложите на противень.","Сверху положите филе рыбы, посолите и поперчите.","Полейте маслом, добавьте немного воды.","Запекайте при 200 °C 15–18 минут."]},
+
+  {id:54, name:"Скумбрия с луком", type:"dinner", time:20, cost:170,
+   tags:["fish"], ingr:[{n:"Скумбрия",q:120,u:"г"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Нарежьте скумбрию кусочками, лук — полукольцами.","Выложите рыбу на сковороду с маслом.","Посыпьте луком, посолите и поперчите.","Жарьте под крышкой 12–15 минут, перевернув один раз."]},
+
+  {id:55, name:"Салат «Мимоза-лайт»", type:"dinner", time:15, cost:150,
+   tags:["fish","dairy","meat"], ingr:[{n:"Консервы рыбные",q:80,u:"г"},{n:"Яйца",q:1,u:"шт"},{n:"Картофель",q:1,u:"шт"},{n:"Майонез",q:20,u:"г"}],
+   steps:["Отварите картофель и яйцо, остудите и натрите на тёрке.","Разомните рыбные консервы вилкой.","Выложите слоями: картофель — рыба — яйцо, промазывая майонезом.","Дайте настояться 10 минут в холодильнике."]},
+
+  {id:56, name:"Горячие бутерброды с сыром", type:"dinner", time:10, cost:95,
+   tags:["gluten","dairy"], ingr:[{n:"Хлеб",q:2,u:"лом"},{n:"Сыр",q:40,u:"г"},{n:"Помидор",q:1,u:"шт"}],
+   steps:["Нарежьте хлеб ломтиками, помидор — кружочками.","Выложите помидор и тёртый сыр на хлеб.","Запекайте при 200 °C 5–7 минут или в микроволновке 1–2 минуты.","Подавайте горячими."]},
+
+  {id:57, name:"Бутерброды с паштетом", type:"dinner", time:5, cost:85,
+   tags:["gluten","meat"], ingr:[{n:"Хлеб",q:2,u:"лом"},{n:"Паштет",q:50,u:"г"},{n:"Огурец",q:1,u:"шт"}],
+   steps:["Нарежьте хлеб ломтиками.","Намажьте паштетом.","Сверху положите кружочки огурца.","Посолите и подавайте."]},
+
+  {id:58, name:"Плов-лайт с курицей", type:"dinner", time:20, cost:165,
+   tags:["meat"], ingr:[{n:"Рис",q:80,u:"г"},{n:"Курица",q:100,u:"г"},{n:"Морковь",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Обжарьте лук и морковь на масле 3–4 минуты.","Добавьте курицу и жарьте до румяности.","Всыпьте рис, залейте водой (1:2), посолите.","Варите на слабом огне под крышкой 15–18 минут."]},
+
+  {id:59, name:"Овощное рагу", type:"dinner", time:20, cost:95,
+   tags:[], ingr:[{n:"Кабачок",q:150,u:"г"},{n:"Картофель",q:2,u:"шт"},{n:"Морковь",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Томатная паста",q:20,u:"г"}],
+   steps:["Нарежьте все овощи кубиками.","Обжарьте лук с морковью на масле 3 минуты.","Добавьте картофель, кабачок и томатную пасту.","Тушите под крышкой 12–15 минут, посолите."]},
+
+  {id:60, name:"Фасоль с овощами", type:"dinner", time:15, cost:110,
+   tags:[], ingr:[{n:"Фасоль консервированная",q:150,u:"г"},{n:"Помидор",q:1,u:"шт"},{n:"Лук",q:1,u:"шт"},{n:"Масло растительное",q:10,u:"мл"}],
+   steps:["Обжарьте лук на масле до прозрачности.","Добавьте нарезанный помидор и тушите 3–4 минуты.","Выложите фасоль, посолите и поперчите.","Прогрейте всё вместе 3–5 минут."]}
+];
+
+const DAYS = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const MEAL_LABELS = {breakfast:"Завтрак", lunch:"Обед", dinner:"Ужин"};
+
+const DEPARTMENTS = [
+  {key:"veg",   title:"Овощи и фрукты", icon:"🥕"},
+  {key:"grain", title:"Крупы и бакалея", icon:"🌾"},
+  {key:"dairy", title:"Молочный отдел", icon:"🥛"},
+  {key:"meat",  title:"Мясо и птица",   icon:"🍗"},
+  {key:"other", title:"Прочее",         icon:"🧺"}
+];
+
+function departmentOf(name){
+  const n = name.toLowerCase();
+  if(/картоф|морков|лук|капуст|свёкл|свекл|помидор|огурец|кабач|чеснок|яблок|банан|тыкв|зелень|укроп|петрушк|гриб|кукуруз|изюм|лимон/.test(n)) return "veg";
+  if(/гречк|рис|пшен|перлов|овсян|хлопья|мука|макарон|спагетти|вермишель|кускус|горох|фасоль|сахар|соль|томатная паста|масло растительное|паштет/.test(n)) return "grain";
+  if(/молоко|сыр|творог|сметана|кефир|масло сливочное|плавленый|майонез/.test(n)) return "dairy";
+  if(/куриц|курин|фарш|голень|печень|колбас|сосиск|свинин|говядин|паштет мясн/.test(n)) return "meat";
+  return "other";
+}
+
+const state = {
+  budget: 10000,
+  people: 2,
+  excluded: new Set(),
+  menu: [],
+  activeDay: 0
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+function plural(n, forms){
+  n = Math.abs(n) % 100; const n1 = n % 10;
+  if(n > 10 && n < 20) return forms[2];
+  if(n1 > 1 && n1 < 5) return forms[1];
+  if(n1 === 1) return forms[0];
+  return forms[2];
+}
+function formatMoney(v){ return Math.round(v).toLocaleString("ru-RU") + " ₽"; }
+
+const slider = $("#budgetSlider");
+function updateSliderFill(){
+  const p = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+  slider.style.setProperty("--p", p + "%");
+}
+slider.addEventListener("input", () => {
+  state.budget = +slider.value;
+  $("#budgetVal").textContent = formatMoney(state.budget);
+  updateSliderFill();
+});
+updateSliderFill();
+
+$("#plus").addEventListener("click", () => {
+  if(state.people < 5){ state.people++; $("#peopleVal").textContent = state.people; }
+});
+$("#minus").addEventListener("click", () => {
+  if(state.people > 1){ state.people--; $("#peopleVal").textContent = state.people; }
+});
+
+$$("#tagBox .tag").forEach(tag => {
+  tag.addEventListener("click", () => {
+    const t = tag.dataset.tag;
+    if(state.excluded.has(t)){
+      state.excluded.delete(t);
+      tag.classList.remove("off");
+    } else {
+      state.excluded.add(t);
+      tag.classList.add("off");
+    }
+  });
+});
+
+function filterRecipes(type){
+  return RECIPES.filter(r =>
+    r.type === type &&
+    !r.tags.some(t => state.excluded.has(t))
+  );
+}
+
+function buildMenu(){
+  const menu = [];
+  const usedCount = {};
+
+  for(const type of ["breakfast","lunch","dinner"]){
+    if(filterRecipes(type).length === 0) return null;
+  }
+
+  const targetPerMeal = state.budget / (7 * 3 * state.people);
+
+  for(let d = 0; d < 7; d++){
+    const day = {};
+    for(const type of ["breakfast","lunch","dinner"]){
+      const pool = filterRecipes(type).slice();
+      pool.sort((a,b) => {
+        const ua = usedCount[a.id] || 0;
+        const ub = usedCount[b.id] || 0;
+        if(ua !== ub) return ua - ub;
+        return Math.abs(a.cost - targetPerMeal) - Math.abs(b.cost - targetPerMeal);
+      });
+      const pick = pool[0];
+      usedCount[pick.id] = (usedCount[pick.id] || 0) + 1;
+      day[type] = pick;
+    }
+    menu.push(day);
+  }
+  return menu;
+}
+
+function showScreen(id){
+  $$(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+$("#buildBtn").addEventListener("click", () => {
+  const menu = buildMenu();
+  if(!menu){
+    alert("При выбранных исключениях не хватает рецептов для полноценного меню. Попробуйте убрать часть ограничений.");
+    return;
+  }
+  state.menu = menu;
+  state.activeDay = 0;
+  renderDays();
+  renderDay();
+  showScreen("#screen-menu");
+});
+
+$("#backToSetup").addEventListener("click", () => showScreen("#screen-setup"));
+$("#backToMenu").addEventListener("click", () => showScreen("#screen-menu"));
+
+function renderDays(){
+  const box = $("#daysTabs");
+  box.innerHTML = "";
+  DAYS.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.className = "day-tab" + (i === state.activeDay ? " active" : "");
+    b.textContent = d;
+    b.addEventListener("click", () => {
+      state.activeDay = i;
+      renderDays();
+      renderDay();
+    });
+    box.appendChild(b);
+  });
+}
+
+function renderDay(){
+  const cont = $("#mealsContainer");
+  cont.innerHTML = "";
+  const day = state.menu[state.activeDay];
+
+  for(const type of ["breakfast","lunch","dinner"]){
+    const r = day[type];
+    const totalCost = r.cost * state.people;
+    const card = document.createElement("div");
+    card.className = "meal-card";
+    card.innerHTML = `
+      <div class="meal-top">
+        <span class="meal-type">${MEAL_LABELS[type]}</span>
+        <div class="meal-actions">
+          <span class="meal-meta"><span>⏱ ${r.time} мин</span></span>
+          <button class="replace-btn" data-type="${type}" title="Заменить блюдо">🔄 Заменить</button>
+        </div>
+      </div>
+      <h3 class="meal-name">${r.name}</h3>
+      <div class="meal-meta">
+        <span>💰 ${formatMoney(totalCost)} за ${state.people} ${plural(state.people, ["порцию","порции","порций"])}</span>
+      </div>
+      <div class="meal-tags">
+        ${r.tags.length ? r.tags.map(t => `<span class="mini-tag">${tagLabel(t)}</span>`).join("") : `<span class="mini-tag">Подходит всем</span>`}
+      </div>
+    `;
+
+    card.addEventListener("click", () => openRecipeModal(r, type));
+
+    const repBtn = card.querySelector(".replace-btn");
+    repBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openReplaceModal(type);
+    });
+
+    cont.appendChild(card);
+  }
+}
+
+function tagLabel(t){
+  return {meat:"без мяса", fish:"без рыбы", dairy:"без молочки", gluten:"без глютена"}[t] || t;
+}
+
+function openRecipeModal(recipe, type){
+  const totalCost = recipe.cost * state.people;
+
+  $("#recipeType").textContent = MEAL_LABELS[type];
+  $("#recipeTitle").textContent = recipe.name;
+  $("#recipeTime").textContent = recipe.time;
+  $("#recipeCostTotal").textContent = Math.round(totalCost).toLocaleString("ru-RU");
+  $("#recipePeople").textContent = state.people;
+  $("#recipePortionsWord").textContent = plural(state.people, ["порцию","порции","порций"]);
+  $("#recipePerPortion").textContent = `${recipe.cost} ₽ / порция`;
+
+  const ingrBox = $("#recipeIngr");
+  ingrBox.innerHTML = "";
+  recipe.ingr.forEach(ing => {
+    const total = ing.q * state.people;
+    const row = document.createElement("div");
+    row.className = "ingr-row";
+    row.innerHTML = `
+      <span class="ingr-name">${ing.n}</span>
+      <span class="ingr-qty">${formatIngrQty(total)} ${ing.u} <small>×${state.people}</small></span>
+    `;
+    ingrBox.appendChild(row);
+  });
+
+  const stepsBox = $("#recipeSteps");
+  stepsBox.innerHTML = "";
+  recipe.steps.forEach((s, i) => {
+    const step = document.createElement("div");
+    step.className = "step";
+    step.innerHTML = `
+      <div class="step-num">${i + 1}</div>
+      <div class="step-text">${s}</div>
+    `;
+    stepsBox.appendChild(step);
+  });
+
+  $("#recipeOverlay").classList.add("show");
+}
+
+function closeRecipeModal(){
+  $("#recipeOverlay").classList.remove("show");
+}
+
+$("#recipeClose").addEventListener("click", closeRecipeModal);
+$("#recipeOverlay").addEventListener("click", (e) => {
+  if(e.target.id === "recipeOverlay") closeRecipeModal();
+});
+
+function formatIngrQty(q){
+  if(q >= 1000) return (q/1000).toFixed(1).replace(".0","").replace(".",",") + " кг";
+  if(q >= 100) return Math.round(q/10)*10 + "";
+  if(q >= 10) return Math.round(q) + "";
+  if(Number.isInteger(q)) return q;
+  return q.toFixed(1).replace(".", ",");
+}
+
+let replaceContext = null;
+
+function openReplaceModal(type){
+  replaceContext = {type};
+  const current = state.menu[state.activeDay][type];
+
+  $("#replaceTitle").textContent = `Заменить: ${MEAL_LABELS[type].toLowerCase()}`;
+
+  const pool = filterRecipes(type)
+    .filter(r => r.id !== current.id)
+    .sort((a,b) => a.cost - b.cost || a.time - b.time);
+
+  const list = $("#replaceList");
+  list.innerHTML = "";
+
+  if(pool.length === 0){
+    list.innerHTML = `<div class="empty">Альтернатив с учётом исключений не нашлось.</div>`;
+  } else {
+    pool.forEach(r => {
+      const item = document.createElement("div");
+      item.className = "alt-item";
+      item.innerHTML = `
+        <div class="alt-info">
+          <div class="alt-name">${r.name}</div>
+          <div class="alt-meta">
+            <span>⏱ ${r.time} мин</span>
+            <span>${r.tags.length ? r.tags.map(t => tagLabel(t)).join(", ") : "подходит всем"}</span>
+          </div>
+        </div>
+        <div class="alt-price">${r.cost} ₽</div>
+      `;
+      item.addEventListener("click", () => applyReplacement(r));
+      list.appendChild(item);
+    });
+  }
+
+  const curItem = document.createElement("div");
+  curItem.className = "alt-item current";
+  curItem.innerHTML = `
+    <div class="alt-info">
+      <div class="alt-name">${current.name} <span class="alt-badge">сейчас</span></div>
+      <div class="alt-meta">
+        <span>⏱ ${current.time} мин</span>
+        <span>${current.tags.length ? current.tags.map(t => tagLabel(t)).join(", ") : "подходит всем"}</span>
+      </div>
+    </div>
+    <div class="alt-price">${current.cost} ₽</div>
+  `;
+  list.prepend(curItem);
+
+  $("#replaceModal").classList.add("show");
+}
+
+function applyReplacement(newRecipe){
+  if(!replaceContext) return;
+  state.menu[state.activeDay][replaceContext.type] = newRecipe;
+  closeReplaceModal();
+  renderDay();
+}
+
+function closeReplaceModal(){
+  $("#replaceModal").classList.remove("show");
+  replaceContext = null;
+}
+
+$("#replaceClose").addEventListener("click", closeReplaceModal);
+$("#replaceModal").addEventListener("click", (e) => {
+  if(e.target.id === "replaceModal") closeReplaceModal();
+});
+
+let lastShoppingData = null;
+
+$("#shoppingBtn").addEventListener("click", () => {
+  buildShoppingList();
+  showScreen("#screen-shop");
+});
+
+function collectShoppingData(){
+  const map = new Map();
+  let totalCost = 0;
+
+  state.menu.forEach(day => {
+    for(const type of ["breakfast","lunch","dinner"]){
+      const r = day[type];
+      totalCost += r.cost * state.people;
+      r.ingr.forEach(ing => {
+        const key = ing.n + "|" + ing.u;
+        if(!map.has(key)) map.set(key, {name: ing.n, unit: ing.u, qty: 0});
+        map.get(key).qty += ing.q * state.people;
+      });
+    }
+  });
+
+  const groups = {};
+  DEPARTMENTS.forEach(d => groups[d.key] = []);
+  [...map.values()].forEach(it => {
+    groups[departmentOf(it.name)].push(it);
+  });
+  DEPARTMENTS.forEach(d => {
+    groups[d.key].sort((a,b) => a.name.localeCompare(b.name, "ru"));
+  });
+
+  return {groups, totalCost};
+}
+
+function buildShoppingList(){
+  const data = collectShoppingData();
+  lastShoppingData = data;
+
+  const list = $("#shopList");
+  list.innerHTML = "";
+
+  let totalItems = 0;
+  DEPARTMENTS.forEach(d => totalItems += data.groups[d.key].length);
+
+  if(totalItems === 0){
+    list.innerHTML = `<div class="empty">Список пуст</div>`;
+    $("#shopSum").textContent = formatMoney(0);
+    return;
+  }
+
+  DEPARTMENTS.forEach(dept => {
+    const items = data.groups[dept.key];
+    if(items.length === 0) return;
+
+    const header = document.createElement("div");
+    header.className = "dept-header";
+    header.innerHTML = `
+      <span class="dept-icon">${dept.icon}</span>
+      <span>${dept.title}</span>
+      <span class="dept-count">${items.length}</span>
+    `;
+    list.appendChild(header);
+
+    items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "shop-item";
+      row.innerHTML = `
+        <div class="checkbox"></div>
+        <div class="shop-name">${it.name}</div>
+        <div class="shop-qty">${formatQty(it.qty)} ${it.unit}</div>
+      `;
+      row.addEventListener("click", () => {
+        row.classList.toggle("done");
+        row.querySelector(".checkbox").textContent = row.classList.contains("done") ? "✓" : "";
+      });
+      list.appendChild(row);
+    });
+  });
+
+  $("#shopSum").textContent = formatMoney(data.totalCost);
+}
+
+function formatQty(q){
+  if(q >= 1000) return (q/1000).toFixed(1).replace(".0","").replace(".",",") + " кг";
+  if(q >= 100) return Math.round(q/10)*10 + "";
+  if(q >= 10) return Math.round(q) + "";
+  return Math.round(q*10)/10 + "";
+}
+
+$("#copyBtn").addEventListener("click", async () => {
+  if(!lastShoppingData) buildShoppingList();
+  const text = generateShoppingText(lastShoppingData);
+
+  try{
+    await copyText(text);
+    showCopied();
+  } catch(err){
+    alert("Не удалось скопировать автоматически. Вот текст списка:\n\n" + text);
+  }
+});
+
+function generateShoppingText(data){
+  if(!data) return "";
+  const lines = [];
+  lines.push("🛒 Список покупок");
+  lines.push("");
+
+  let totalItems = 0;
+  DEPARTMENTS.forEach(dept => {
+    const items = data.groups[dept.key];
+    if(items.length === 0) return;
+
+    lines.push(`${dept.icon} ${dept.title}`);
+    items.forEach(it => {
+      lines.push(`☐ ${it.name} — ${formatQty(it.qty)} ${it.unit}`);
+      totalItems++;
+    });
+    lines.push("");
+  });
+
+  if(totalItems === 0){
+    lines.push("Список пуст");
+  } else {
+    lines.push(`💰 Примерная стоимость: ${formatMoney(data.totalCost)}`);
+    lines.push(`👥 На ${state.people} ${plural(state.people, ["человека","человек","человек"])}`);
+  }
+
+  return lines.join("\n");
+}
+
+async function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  try{
+    document.execCommand("copy");
+  } finally {
+    document.body.removeChild(ta);
+  }
+}
+
+let toastTimer = null;
+function showCopied(){
+  const btn = $("#copyBtn");
+  btn.classList.add("copied");
+  btn.textContent = "✓ Скопировано";
+
+  const toast = $("#toast");
+  toast.classList.add("show");
+
+  try{
+    if(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback){
+      window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
+    }
+  } catch(e){}
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+    btn.classList.remove("copied");
+    btn.textContent = "📋 Скопировать список";
+  }, 2200);
+}
+</script>
+</body>
+</html>
