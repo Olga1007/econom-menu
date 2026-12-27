@@ -350,9 +350,105 @@
   }
   .step-text{font-size:14px; line-height:1.45; padding-top:2px;}
 
+  /* ================= ПЛАТНАЯ ПЛАШКА ================= */
+  .lock-wrap{position:relative; flex:1;}
+  .lock-wrap.locked > .locked-content{filter:blur(6px); opacity:.45; pointer-events:none; user-select:none;}
+  .lock-overlay{
+    position:absolute; inset:0; z-index:5;
+    display:none; align-items:center; justify-content:center;
+    padding:20px;
+  }
+  .lock-wrap.locked .lock-overlay{display:flex;}
+  .lock-card{
+    background:rgba(255,255,255,.92);
+    backdrop-filter:blur(10px);
+    border-radius:22px; padding:22px 18px;
+    box-shadow:0 16px 40px rgba(31,36,33,.18);
+    text-align:center; max-width:320px; width:100%;
+    border:1px solid rgba(255,255,255,.8);
+  }
+  .lock-icon{font-size:34px; margin-bottom:8px; line-height:1;}
+  .lock-title{font-size:16px; font-weight:800; margin:0 0 6px;}
+  .lock-sub{font-size:12.5px; color:var(--muted); margin:0 0 14px; line-height:1.4;}
+  .lock-btn{
+    width:100%; padding:14px; border:none; border-radius:14px;
+    background:linear-gradient(135deg,var(--accent),#ff8c42); color:#fff;
+    font-size:15px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 22px rgba(255,107,53,.35);
+    transition:transform .08s;
+  }
+  .lock-btn:active{transform:scale(.97);}
+
+  /* ================= ОКНО ОПЛАТЫ ================= */
+  .pay-overlay{
+    position:fixed; inset:0; background:rgba(31,36,33,.55);
+    display:none; align-items:flex-end; justify-content:center; z-index:300;
+    animation:fadeIn .2s ease;
+  }
+  .pay-overlay.show{display:flex;}
+  .pay-sheet{
+    width:100%; max-width:480px; max-height:88vh;
+    background:var(--bg); border-radius:24px 24px 0 0;
+    padding:18px 18px 22px; display:flex; flex-direction:column;
+    animation:slideUp .28s cubic-bezier(.22,1,.36,1);
+    overflow-y:auto;
+  }
+  .pay-handle{width:40px; height:4px; border-radius:4px; background:#d5d2cb; margin:0 auto 14px;}
+  .pay-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .pay-head h3{margin:0; font-size:18px;}
+  .pay-close{
+    width:34px; height:34px; border-radius:10px; border:none;
+    background:var(--card); box-shadow:var(--shadow); font-size:16px; cursor:pointer;
+  }
+  .pay-desc{
+    font-size:14px; line-height:1.45; color:var(--ink);
+    margin:0 0 16px; background:var(--card);
+    border-radius:14px; padding:14px; box-shadow:var(--shadow);
+  }
+  .pay-btn{
+    width:100%; padding:16px; border:none; border-radius:16px;
+    background:linear-gradient(135deg,var(--accent),#ff8c42); color:#fff;
+    font-size:16px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 22px rgba(255,107,53,.35);
+    text-decoration:none; display:block; text-align:center;
+    margin-bottom:18px; transition:transform .08s;
+  }
+  .pay-btn:active{transform:scale(.98);}
+  .pay-divider{
+    display:flex; align-items:center; gap:10px;
+    color:var(--muted); font-size:12px; margin:0 0 12px;
+  }
+  .pay-divider::before,.pay-divider::after{
+    content:""; flex:1; height:1px; background:var(--line);
+  }
+  .pay-code-row{display:flex; gap:8px; margin-bottom:10px;}
+  .pay-input{
+    flex:1; padding:14px; border-radius:14px; border:1.5px solid var(--line);
+    background:#fff; font-size:15px; font-weight:600; outline:none;
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .pay-input:focus{border-color:var(--accent);}
+  .pay-activate{
+    padding:14px 18px; border-radius:14px; border:none;
+    background:var(--accent-2); color:#fff; font-size:14px; font-weight:700;
+    cursor:pointer; white-space:nowrap; transition:transform .08s;
+  }
+  .pay-activate:active{transform:scale(.97);}
+  .pay-msg{
+    font-size:12.5px; margin:0 0 14px; min-height:18px;
+    color:var(--accent); font-weight:600;
+  }
+  .pay-msg.error{color:#d64545;}
+  .pay-msg.ok{color:var(--accent-2);}
+  .pay-legal{
+    font-size:10.5px; line-height:1.4; color:var(--muted);
+    text-align:center; opacity:.85; margin-top:4px;
+  }
+
   @media (max-width:360px){
     .recipe-title{font-size:18px;}
     .period-btn{font-size:12px;}
+    .lock-title{font-size:15px;}
   }
 </style>
 </head>
@@ -412,7 +508,18 @@
     </div>
 
     <div class="days" id="daysTabs"></div>
-    <div id="mealsContainer"></div>
+
+    <div class="lock-wrap" id="menuLockWrap">
+      <div class="locked-content" id="mealsContainer"></div>
+      <div class="lock-overlay">
+        <div class="lock-card">
+          <div class="lock-icon">🔒</div>
+          <p class="lock-title">Доступно в полной версии</p>
+          <p class="lock-sub">Меню на Ср–Вс и список покупок открываются после активации</p>
+          <button class="lock-btn" data-open-pay>Открыть полный доступ за 199 ₽</button>
+        </div>
+      </div>
+    </div>
 
     <div style="flex:1"></div>
     <div class="fixed-bottom">
@@ -428,25 +535,37 @@
       <h2>Список покупок</h2>
     </div>
 
-    <div class="period-switch" id="periodSwitch">
-      <button class="period-btn active" data-period="week">На всю неделю</button>
-      <button class="period-btn" data-period="day">Только на выбранный день</button>
+    <div class="lock-wrap" id="shopLockWrap">
+      <div class="locked-content">
+        <div class="period-switch" id="periodSwitch">
+          <button class="period-btn active" data-period="week">На всю неделю</button>
+          <button class="period-btn" data-period="day">Только на выбранный день</button>
+        </div>
+
+        <div class="period-caption" id="periodCaption"></div>
+
+        <div class="shop-total">
+          <span style="font-size:14px; color:var(--muted);">Примерная стоимость</span>
+          <span class="sum" id="shopSum">0 ₽</span>
+        </div>
+
+        <div class="shop-hint">
+          Расчет указан по весу продуктов в рецептах. Итоговый чек в магазине может быть выше из-за покупки целых упаковок.
+        </div>
+
+        <button class="copy-btn" id="copyBtn">📋 Скопировать список</button>
+
+        <div id="shopList"></div>
+      </div>
+      <div class="lock-overlay">
+        <div class="lock-card">
+          <div class="lock-icon">🔒</div>
+          <p class="lock-title">Список покупок в полной версии</p>
+          <p class="lock-sub">Автоматический чек-лист по граммам на всю неделю — после активации</p>
+          <button class="lock-btn" data-open-pay>Открыть полный доступ за 199 ₽</button>
+        </div>
+      </div>
     </div>
-
-    <div class="period-caption" id="periodCaption"></div>
-
-    <div class="shop-total">
-      <span style="font-size:14px; color:var(--muted);">Примерная стоимость</span>
-      <span class="sum" id="shopSum">0 ₽</span>
-    </div>
-
-    <div class="shop-hint">
-      Расчет указан по весу продуктов в рецептах. Итоговый чек в магазине может быть выше из-за покупки целых упаковок.
-    </div>
-
-    <button class="copy-btn" id="copyBtn">📋 Скопировать список</button>
-
-    <div id="shopList"></div>
   </section>
 
   <div class="modal-overlay" id="replaceModal">
@@ -483,6 +602,31 @@
           <div class="steps" id="recipeSteps"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="pay-overlay" id="payOverlay">
+    <div class="pay-sheet">
+      <div class="pay-handle"></div>
+      <div class="pay-head">
+        <h3>Полный доступ</h3>
+        <button class="pay-close" id="payClose">✕</button>
+      </div>
+      <p class="pay-desc">
+        Откройте меню на все 7 дней недели и автоматический список покупок по граммам навсегда
+      </p>
+      <a class="pay-btn" id="payLink" href="ВСТАВЬТЕ_СЮДА_ВАШУ_ПЛАТЕЖНУЮ_ССЫЛКУ" target="_blank" rel="noopener">
+        Оплатить 199 ₽
+      </a>
+      <div class="pay-divider">или у меня есть код</div>
+      <div class="pay-code-row">
+        <input class="pay-input" id="payCodeInput" placeholder="КОД АКТИВАЦИИ" autocomplete="off">
+        <button class="pay-activate" id="payActivateBtn">Активировать</button>
+      </div>
+      <p class="pay-msg" id="payMsg"></p>
+      <p class="pay-legal">
+        Оплачивая доступ, вы соглашаетесь с условиями оферты. Сервис носит информационный характер
+      </p>
     </div>
   </div>
 
@@ -1005,13 +1149,21 @@ function departmentOf(name){
   return "other";
 }
 
+/* ============================================================
+   СОСТОЯНИЕ + ПРЕМИУМ
+   ============================================================ */
+const FREE_DAYS = new Set([0,1]); // Пн и Вт — бесплатно
+const ACTIVATION_CODES = ["MENU2026","FAMILY2026"];
+const PAY_URL = "ВСТАВЬТЕ_СЮДА_ВАШУ_ПЛАТЕЖНУЮ_ССЫЛКУ";
+
 const state = {
   budget: 10000,
   people: 2,
   excluded: new Set(),
   menu: [],
   activeDay: 0,
-  shopPeriod: "week"
+  shopPeriod: "week",
+  vip: false
 };
 
 const $ = s => document.querySelector(s);
@@ -1026,6 +1178,142 @@ function plural(n, forms){
 }
 function formatMoney(v){ return Math.round(v).toLocaleString("ru-RU") + " ₽"; }
 
+/* ============================================================
+   ЖЁСТКАЯ ФИЛЬТРАЦИЯ ПО ИНГРЕДИЕНТАМ
+   ============================================================ */
+const EXCLUDE_KEYWORDS = {
+  meat:   ["куриц","курин","фарш","свинин","говядин","колбас","сосиск","бекон","грудинк","тушенк","печень","печеночн","сердечк","желудк","паштет"],
+  fish:   ["рыб","минтай","горбуш","тунец","сайр","селедк","консерв"],
+  dairy:  ["молок","сыр","творог","сметан","кефир","сливк","сливочн","плавлен"],
+  gluten: ["мука","хлеб","батон","макарон","спагетти","вермишел","лапш","овсян","геркулес","перлов","пшеничн","манн","манк","лаваш","сухар"]
+};
+
+function recipeMatchesExclusions(recipe){
+  // 1) Проверка по тегам
+  if(recipe.tags.some(t => state.excluded.has(t))) return false;
+
+  // 2) Жёсткая проверка по тексту ингредиентов
+  const ingrText = recipe.ingr.map(i => i.n.toLowerCase()).join(" | ");
+  for(const tag of state.excluded){
+    const words = EXCLUDE_KEYWORDS[tag] || [];
+    for(const w of words){
+      if(ingrText.includes(w)) return false;
+    }
+  }
+  return true;
+}
+
+function filterRecipes(type){
+  return RECIPES.filter(r => r.type === type && recipeMatchesExclusions(r));
+}
+
+/* ---- Премиум-логика ---- */
+function loadVip(){
+  try{
+    if(localStorage.getItem("menu_vip") === "1"){
+      state.vip = true;
+      return;
+    }
+  } catch(e){}
+
+  try{
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get("vip") || "").toUpperCase().trim();
+    if(ACTIVATION_CODES.includes(code)){
+      activateVip();
+    }
+  } catch(e){}
+}
+
+function activateVip(){
+  state.vip = true;
+  try{ localStorage.setItem("menu_vip", "1"); } catch(e){}
+  applyVipUI();
+}
+
+function applyVipUI(){
+  if(state.vip){
+    $$(".lock-wrap").forEach(w => w.classList.remove("locked"));
+    $$("[data-open-pay]").forEach(b => b.remove());
+  } else {
+    updateMenuLock();
+    $("#shopLockWrap").classList.add("locked");
+  }
+}
+
+function updateMenuLock(){
+  if(state.vip){
+    $("#menuLockWrap").classList.remove("locked");
+    return;
+  }
+  if(FREE_DAYS.has(state.activeDay)){
+    $("#menuLockWrap").classList.remove("locked");
+  } else {
+    $("#menuLockWrap").classList.add("locked");
+  }
+}
+
+function openPay(){
+  $("#payOverlay").classList.add("show");
+  $("#payMsg").textContent = "";
+  $("#payMsg").className = "pay-msg";
+  $("#payCodeInput").value = "";
+}
+function closePay(){
+  $("#payOverlay").classList.remove("show");
+}
+
+$("#payClose").addEventListener("click", closePay);
+$("#payOverlay").addEventListener("click", (e) => {
+  if(e.target.id === "payOverlay") closePay();
+});
+
+$("#payLink").addEventListener("click", (e) => {
+  if(PAY_URL.startsWith("ВСТАВЬТЕ")){
+    e.preventDefault();
+    $("#payMsg").textContent = "Ссылка на оплату ещё не настроена. Используйте код активации.";
+    $("#payMsg").className = "pay-msg error";
+  }
+});
+
+$("#payActivateBtn").addEventListener("click", () => {
+  const raw = $("#payCodeInput").value.trim().toUpperCase();
+  const msg = $("#payMsg");
+  if(!raw){
+    msg.textContent = "Введите код активации";
+    msg.className = "pay-msg error";
+    return;
+  }
+  if(ACTIVATION_CODES.includes(raw)){
+    msg.textContent = "Код принят! Полный доступ активирован.";
+    msg.className = "pay-msg ok";
+    activateVip();
+    setTimeout(() => {
+      closePay();
+    }, 900);
+  } else {
+    msg.textContent = "Неверный код. Проверьте и попробуйте ещё раз.";
+    msg.className = "pay-msg error";
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-open-pay]");
+  if(btn){
+    openPay();
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const card = e.target.closest(".lock-card");
+  if(card && !state.vip){
+    if(!e.target.closest("[data-open-pay]")){
+      openPay();
+    }
+  }
+});
+
+/* ---- Остальная логика ---- */
 const slider = $("#budgetSlider");
 function updateSliderFill(){
   const p = (slider.value - slider.min) / (slider.max - slider.min) * 100;
@@ -1057,13 +1345,6 @@ $$("#tagBox .tag").forEach(tag => {
     }
   });
 });
-
-function filterRecipes(type){
-  return RECIPES.filter(r =>
-    r.type === type &&
-    !r.tags.some(t => state.excluded.has(t))
-  );
-}
 
 function buildMenu(){
   const menu = [];
@@ -1098,6 +1379,11 @@ function showScreen(id){
   $$(".screen").forEach(s => s.classList.remove("active"));
   $(id).classList.add("active");
   window.scrollTo({top:0, behavior:"instant"});
+  if(id === "#screen-menu") updateMenuLock();
+  if(id === "#screen-shop"){
+    if(!state.vip) $("#shopLockWrap").classList.add("locked");
+    else $("#shopLockWrap").classList.remove("locked");
+  }
 }
 
 $("#buildBtn").addEventListener("click", () => {
@@ -1127,6 +1413,7 @@ function renderDays(){
       state.activeDay = i;
       renderDays();
       renderDay();
+      updateMenuLock();
     });
     box.appendChild(b);
   });
@@ -1234,11 +1521,14 @@ function formatIngrQty(q){
 let replaceContext = null;
 
 function openReplaceModal(type){
+  if(!state.vip && !FREE_DAYS.has(state.activeDay)) return;
+
   replaceContext = {type};
   const current = state.menu[state.activeDay][type];
 
   $("#replaceTitle").textContent = `Заменить: ${MEAL_LABELS[type].toLowerCase()}`;
 
+  // Жёсткая фильтрация по ингредиентам и тегам
   const pool = filterRecipes(type)
     .filter(r => r.id !== current.id)
     .sort((a,b) => a.cost - b.cost || a.time - b.time);
@@ -1307,6 +1597,12 @@ $("#replaceModal").addEventListener("click", (e) => {
 let lastShoppingData = null;
 
 $("#shoppingBtn").addEventListener("click", () => {
+  if(!state.vip){
+    state.shopPeriod = "week";
+    syncPeriodSwitch();
+    showScreen("#screen-shop");
+    return;
+  }
   state.shopPeriod = "week";
   syncPeriodSwitch();
   buildShoppingList();
@@ -1430,6 +1726,7 @@ function formatQty(q){
    КОПИРОВАНИЕ СПИСКА
    ============================================================ */
 $("#copyBtn").addEventListener("click", async () => {
+  if(!state.vip) return;
   if(!lastShoppingData) buildShoppingList();
   const text = generateShoppingText(lastShoppingData);
 
@@ -1515,6 +1812,9 @@ function showCopied(){
     btn.textContent = "📋 Скопировать список";
   }, 2200);
 }
-</script>
-</body>
-</html>
+
+/* ============================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ============================================================ */
+loadVip();
+applyVipUI();
